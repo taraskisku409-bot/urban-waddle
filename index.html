@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Airplane Weather Dodge</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #0b0e13;
+      color: #b8c2cf;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      gap: 10px;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Low-brightness action-thriller airforce war-zone background */
+    #arena {
+      position: relative;
+      width: 340px;
+      max-width: 100%;
+      height: 500px;
+      border: 2px solid #2c3645;
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: none;
+      background-color: #212833;
+    }
+
+    #arena.stage-1 {
+      background-color: #2e251f;
+    }
+    #arena.stage-2 {
+      background-color: #1c272d;
+    }
+    #arena.stage-3 {
+      background-color: #241f2e;
+    }
+
+    /* Dim, eye-safe war flare */
+    #hotSun {
+      position: absolute;
+      top: 56px;
+      right: 32px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: #8a6d3b;
+      opacity: 0.22;
+      display: none;
+      z-index: 1;
+      pointer-events: none;
+    }
+    #arena.stage-1 #hotSun {
+      display: block;
+    }
+
+    /* Subtle war-zone searchlight & distant battle horizon */
+    #warBeam {
+      position: absolute;
+      top: 30px;
+      left: 34px;
+      width: 20px;
+      height: 220px;
+      background-color: #7c8b9e;
+      opacity: 0.06;
+      transform: rotate(-16deg);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #warHorizon {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 44px;
+      background-color: #141921;
+      border-top: 1px solid #2a3340;
+      opacity: 0.55;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Gentle animated war smoke puffs (low glare) */
+    .smoke-puff {
+      position: absolute;
+      border-radius: 14px;
+      background-color: #4f5b6c;
+      opacity: 0.24;
+      z-index: 2;
+      pointer-events: none;
+    }
+    #arena.stage-1 .smoke-puff {
+      background-color: #665548;
+      opacity: 0.24;
+    }
+
+    /* Clearer, eye-friendly clouds */
+    .cloud {
+      position: absolute;
+      width: 84px;
+      height: 24px;
+      border-radius: 12px;
+      background-color: #6c7a8f;
+      opacity: 0.34;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .cloud::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 14px;
+      width: 32px;
+      height: 17px;
+      border-radius: 11px;
+      background-color: #8a99ad;
+      opacity: 0.55;
+    }
+    .cloud::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      right: 14px;
+      width: 26px;
+      height: 15px;
+      border-radius: 10px;
+      background-color: #7c8b9e;
+      opacity: 0.48;
+    }
+    #arena.stage-1 .cloud {
+      background-color: #857058;
+      opacity: 0.3;
+    }
+    #arena.stage-1 .cloud::before,
+    #arena.stage-1 .cloud::after {
+      background-color: #9e876b;
+    }
+
+    /* Lightweight human descending on a parachute toward ground */
+    .chute-human {
+      position: absolute;
+      width: 32px;
+      height: 40px;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0.88;
+    }
+    .para-dome {
+      position: absolute;
+      top: 0;
+      left: 2px;
+      width: 28px;
+      height: 12px;
+      background-color: #8fa2b8;
+      border: 1px solid #c2ccd9;
+      border-radius: 14px 14px 3px 3px;
+    }
+    .para-line-l {
+      position: absolute;
+      top: 12px;
+      left: 7px;
+      width: 1px;
+      height: 10px;
+      background-color: #9aa7b8;
+      transform: rotate(12deg);
+    }
+    .para-line-r {
+      position: absolute;
+      top: 12px;
+      right: 7px;
+      width: 1px;
+      height: 10px;
+      background-color: #9aa7b8;
+      transform: rotate(-12deg);
+    }
+    .para-head {
+      position: absolute;
+      top: 21px;
+      left: 14px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: #d4b079;
+    }
+    .para-torso {
+      position: absolute;
+      top: 25px;
+      left: 14px;
+      width: 4px;
+      height: 7px;
+      background-color: #5c7a56;
+      border-radius: 1px;
+    }
+    .para-leg-l {
+      position: absolute;
+      top: 32px;
+      left: 13px;
+      width: 2px;
+      height: 6px;
+      background-color: #465366;
+    }
+    .para-leg-r {
+      position: absolute;
+      top: 32px;
+      left: 17px;
+      width: 2px;
+      height: 6px;
+      background-color: #465366;
+    }
+
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+      font-weight: bold;
+      font-size: 15px;
+      color: #c2ccd9;
+      background-color: rgba(11, 14, 19, 0.76);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    #worldLabel {
+      display: block;
+      font-size: 12px;
+      font-weight: normal;
+      color: #8795a8;
+      margin-top: 2px;
+    }
+
+    #boostTag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      background-color: #2b4c59;
+      color: #b8dce8;
+      visibility: hidden;
+    }
+    #boostTag.active {
+      visibility: visible;
+    }
+
+    /* Sleek, sculpted player fighter jet */
+    #player {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      top: 426px;
+      left: 141px;
+      z-index: 6;
+      pointer-events: none;
+      will-change: left, top, transform;
+    }
+    .jet-delta-wing {
+      position: absolute;
+      top: 22px;
+      left: 0;
+      width: 58px;
+      height: 15px;
+      background-color: #26384d;
+      border: 1.5px solid #8fa9c7;
+      border-radius: 2px 2px 18px 18px;
+    }
+    .jet-wingtip-l {
+      position: absolute;
+      top: 20px;
+      left: 0;
+      width: 4px;
+      height: 14px;
+      background-color: #d19b38;
+      border-radius: 2px;
+    }
+    .jet-wingtip-r {
+      position: absolute;
+      top: 20px;
+      right: 0;
+      width: 4px;
+      height: 14px;
+      background-color: #d19b38;
+      border-radius: 2px;
+    }
+    .jet-spine {
+      position: absolute;
+      top: 6px;
+      left: 24px;
+      width: 10px;
+      height: 41px;
+      background-color: #16202c;
+      border-left: 1.5px solid #a9c0db;
+      border-right: 1.5px solid #a9c0db;
+      border-radius: 3px;
+    }
+    .jet-sharp-nose {
+      position: absolute;
+      top: 0;
+      left: 26px;
+      width: 6px;
+      height: 11px;
+      background-color: #c2d4e8;
+      border-radius: 6px 6px 1px 1px;
+      z-index: 2;
+    }
+    .jet-canopy {
+      position: absolute;
+      top: 13px;
+      left: 26px;
+      width: 6px;
+      height: 12px;
+      background-color: #54a8c4;
+      border-radius: 4px;
+      z-index: 2;
+    }
+    .jet-stabilizer {
+      position: absolute;
+      top: 43px;
+      left: 12px;
+      width: 34px;
+      height: 7px;
+      background-color: #26384d;
+      border: 1.5px solid #8fa9c7;
+      border-radius: 2px 2px 8px 8px;
+    }
+    .jet-flame-l {
+      position: absolute;
+      top: 50px;
+      left: 25px;
+      width: 3px;
+      height: 6px;
+      background-color: #c9722c;
+      border-radius: 2px;
+    }
+    .jet-flame-r {
+      position: absolute;
+      top: 50px;
+      left: 30px;
+      width: 3px;
+      height: 6px;
+      background-color: #c9722c;
+      border-radius: 2px;
+    }
+    #player.boosted .jet-flame-l,
+    #player.boosted .jet-flame-r {
+      height: 11px;
+      background-color: #6cc2d9;
+    }
+    #player.shielded {
+      border-radius: 50%;
+      outline: 2.5px solid #68a8c4;
+      background-color: rgba(104, 168, 196, 0.16);
+    }
+
+    /* Player bullet */
+    .bullet {
+      position: absolute;
+      width: 5px;
+      height: 14px;
+      background-color: #b89942;
+      border: 1px solid #826925;
+      border-radius: 3px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Distinct missile with warhead tip and tail fins */
+    .missile {
+      position: absolute;
+      width: 12px;
+      height: 22px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .missile-tip {
+      position: absolute;
+      top: 0;
+      left: 3px;
+      width: 6px;
+      height: 6px;
+      background-color: #c99b44;
+      border-radius: 5px 5px 1px 1px;
+    }
+    .missile-hull {
+      position: absolute;
+      top: 5px;
+      left: 3px;
+      width: 6px;
+      height: 13px;
+      background-color: #9e5429;
+      border: 1px solid #c99b44;
+      border-radius: 2px;
+    }
+    .missile-fins {
+      position: absolute;
+      top: 15px;
+      left: 0;
+      width: 12px;
+      height: 5px;
+      background-color: #6e7d91;
+      border-radius: 2px;
+    }
+
+    /* Expanding explosion blast on missile detonation (low glare) */
+    .blast-ring {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #c98c44;
+      background-color: rgba(176, 108, 48, 0.22);
+      z-index: 7;
+      pointer-events: none;
+    }
+
+    /* Modern enemy interceptor aircraft (pointing DOWN) */
+    .block {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .enemy-wing {
+      position: absolute;
+      top: 12px;
+      left: 1px;
+      width: 36px;
+      height: 10px;
+      background-color: #7a382b;
+      border: 1.5px solid #c49a90;
+      border-radius: 9px 9px 3px 3px;
+    }
+    .enemy-body {
+      position: absolute;
+      top: 4px;
+      left: 14px;
+      width: 10px;
+      height: 30px;
+      background-color: #994838;
+      border: 1.5px solid #d1ada5;
+      border-radius: 4px 4px 8px 8px;
+    }
+    .enemy-nose {
+      position: absolute;
+      top: 29px;
+      left: 16px;
+      width: 6px;
+      height: 7px;
+      background-color: #d1ada5;
+      border-radius: 1px 1px 5px 5px;
+      z-index: 2;
+    }
+    .enemy-canopy {
+      position: absolute;
+      top: 18px;
+      left: 16px;
+      width: 6px;
+      height: 8px;
+      background-color: #c78d44;
+      border-radius: 3px;
+      z-index: 2;
+    }
+    .enemy-tail {
+      position: absolute;
+      top: 3px;
+      left: 9px;
+      width: 20px;
+      height: 6px;
+      background-color: #7a382b;
+      border: 1.5px solid #c49a90;
+      border-radius: 6px 6px 2px 2px;
+    }
+
+    /* Modern fleeing scout/striker jet: strictly upright facing UP */
+    .flee-enemy {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .flee-nose {
+      position: absolute;
+      top: 1px;
+      left: 16px;
+      width: 6px;
+      height: 8px;
+      background-color: #dbb460;
+      border-radius: 5px 5px 1px 1px;
+      z-index: 2;
+    }
+    .flee-body {
+      position: absolute;
+      top: 4px;
+      left: 14px;
+      width: 10px;
+      height: 30px;
+      background-color: #a85922;
+      border: 1.5px solid #dbb460;
+      border-radius: 8px 8px 3px 3px;
+    }
+    .flee-canopy {
+      position: absolute;
+      top: 11px;
+      left: 16px;
+      width: 6px;
+      height: 8px;
+      background-color: #63a6bd;
+      border-radius: 3px;
+      z-index: 2;
+    }
+    .flee-wing {
+      position: absolute;
+      top: 15px;
+      left: 1px;
+      width: 36px;
+      height: 10px;
+      background-color: #8a4618;
+      border: 1.5px solid #dbb460;
+      border-radius: 3px 3px 9px 9px;
+    }
+    .flee-tail {
+      position: absolute;
+      top: 29px;
+      left: 9px;
+      width: 20px;
+      height: 6px;
+      background-color: #bd682b;
+      border: 1.5px solid #dbb460;
+      border-radius: 2px 2px 6px 6px;
+    }
+
+    /* Air-drop crate with parachute */
+    .powerup {
+      position: absolute;
+      width: 34px;
+      height: 38px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .chute-canopy {
+      position: absolute;
+      top: 1px;
+      left: 4px;
+      width: 26px;
+      height: 11px;
+      border: 1.5px solid #b8c2cf;
+      border-bottom: none;
+      border-radius: 14px 14px 3px 3px;
+      background-color: rgba(184, 194, 207, 0.14);
+    }
+    .chute-cord-l {
+      position: absolute;
+      top: 12px;
+      left: 7px;
+      width: 1.5px;
+      height: 9px;
+      background-color: #8795a8;
+    }
+    .chute-cord-r {
+      position: absolute;
+      top: 12px;
+      right: 7px;
+      width: 1.5px;
+      height: 9px;
+      background-color: #8795a8;
+    }
+    .drop-crate {
+      position: absolute;
+      top: 20px;
+      left: 7px;
+      width: 20px;
+      height: 16px;
+      border: 1.5px solid #b8c2cf;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: bold;
+      color: #0d121a;
+    }
+
+    #banner {
+      position: absolute;
+      top: 210px;
+      left: 50%;
+      width: 240px;
+      margin-left: -120px;
+      background-color: #0e1218;
+      border: 1px solid #3f4d61;
+      color: #b8c2cf;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      display: none;
+      z-index: 20;
+      text-align: center;
+    }
+
+    #startBox {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(11, 14, 19, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 25;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #startTitle {
+      font-size: 22px;
+      font-weight: bold;
+      color: #cbd5e1;
+    }
+
+    #startHint {
+      font-size: 13px;
+      color: #8795a8;
+      line-height: 1.4;
+      max-width: 255px;
+    }
+
+    #gameOverBox {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(11, 14, 19, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 30;
+      text-align: center;
+      padding: 18px;
+    }
+
+    .emblem-box {
+      width: 236px;
+      background-color: #141b26;
+      border: 1px solid #455873;
+      border-radius: 12px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rank-title {
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 0.8px;
+      color: #f0cf86;
+    }
+
+    .score-num {
+      font-size: 28px;
+      font-weight: bold;
+      color: #e2e8f0;
+      line-height: 1;
+    }
+
+    .best-num {
+      font-size: 12px;
+      color: #8fa2ba;
+      font-weight: bold;
+    }
+
+    #btnBar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: 1px solid #2c3645;
+      background-color: #141a24;
+      color: #b8c2cf;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:hover {
+      background-color: #1e2736;
+    }
+    #fireBtn {
+      background-color: #3d1d12;
+      border-color: #8c5328;
+      color: #cbd5e1;
+    }
+    #fireBtn:hover {
+      background-color: #4f2618;
+    }
+  </style>
+</head>
+<body>
+  <div id="arena">
+    <div id="hotSun"></div>
+    <div id="warBeam"></div>
+    <div id="warHorizon"></div>
+
+    <div id="hud">
+      <div>
+        Score: <span id="scoreVal">0</span><span id="boostTag">BOOST</span>
+        <span id="worldLabel">1. War Zone Patrol</span>
+      </div>
+      <div>Best: <span id="bestVal">0</span></div>
+    </div>
+
+    <div id="player">
+      <div class="jet-delta-wing"></div>
+      <div class="jet-wingtip-l"></div>
+      <div class="jet-wingtip-r"></div>
+      <div class="jet-spine"></div>
+      <div class="jet-sharp-nose"></div>
+      <div class="jet-canopy"></div>
+      <div class="jet-stabilizer"></div>
+      <div class="jet-flame-l"></div>
+      <div class="jet-flame-r"></div>
+    </div>
+
+    <div id="banner"></div>
+
+    <div id="startBox">
+      <div id="startTitle">Airplane Weather Dodge</div>
+      <div id="startHint">Doom-dum cannon SFX, shoot parachuting targets & clean rank badges!</div>
+      <button id="startBtn" type="button" onclick="beginFlight()">Start</button>
+    </div>
+
+    <div id="gameOverBox">
+      <div class="emblem-box">
+        <div id="rankGraphic"></div>
+        <div id="rankLabel" class="rank-title">ROOKIE</div>
+        <div id="finalScoreText" class="score-num">0</div>
+        <div id="bestSummaryText" class="best-num">BEST: 0</div>
+      </div>
+      <button id="restartBtn" type="button" onclick="beginFlight()">Play Again</button>
+    </div>
+  </div>
+
+  <div id="btnBar">
+    <button id="fireBtn" type="button" onclick="toggleAutoFire()">Auto Fire: ON</button>
+    <button id="pauseBtn" type="button" onclick="togglePause()">Pause</button>
+    <button id="soundToggle" type="button" onclick="toggleSound()">Sound: ON</button>
+  </div>
+
+  <script>
+    var arena = document.getElementById("arena");
+    var playerEl = document.getElementById("player");
+    var scoreVal = document.getElementById("scoreVal");
+    var bestVal = document.getElementById("bestVal");
+    var worldLabel = document.getElementById("worldLabel");
+    var boostTag = document.getElementById("boostTag");
+    var banner = document.getElementById("banner");
+    var startBox = document.getElementById("startBox");
+    var gameOverBox = document.getElementById("gameOverBox");
+    var rankGraphic = document.getElementById("rankGraphic");
+    var rankLabel = document.getElementById("rankLabel");
+    var finalScoreText = document.getElementById("finalScoreText");
+    var bestSummaryText = document.getElementById("bestSummaryText");
+    var fireBtn = document.getElementById("fireBtn");
+    var pauseBtn = document.getElementById("pauseBtn");
+    var soundToggle = document.getElementById("soundToggle");
+
+    var stages = [
+      "1. War Zone Patrol",
+      "2. Scorched Front",
+      "3. Smoke & Mist",
+      "4. Night Raid"
+    ];
+
+    var audioCtx = null;
+    var muted = false;
+    var autoFire = true;
+    var started = false;
+    var paused = false;
+    var score = 0;
+    var best = 0;
+    var playerW = 58;
+    var playerH = 58;
+    var enemyW = 38;
+    var enemyH = 38;
+    var arenaH = 500;
+    var groundLineY = arenaH - 46;
+    var basePlayerY = arenaH - playerH - 12;
+    var midStrikeY = 220;
+    var playerY = basePlayerY;
+    var playerX = 141;
+    var moveDir = 0;
+    var pointerDown = false;
+    var keys = {};
+    var blocks = [];
+    var fleeEnemies = [];
+    var powerups = [];
+    var bullets = [];
+    var missiles = [];
+    var blasts = [];
+    var clouds = [];
+    var smokePuffs = [];
+    var parachuteHumans = [];
+    var hasShield = false;
+    var boostTicks = 0;
+    var missileCooldown = 0;
+    var slowMoTicks = 0;
+    var fireCooldown = 0;
+    var lastStageIndex = 0;
+    var gameOver = false;
+    var spawnTicks = 0;
+    var fleeSpawnTicks = 0;
+    var powerupTicks = 0;
+    var paraSpawnTicks = 0;
+    var smokeAnimTick = 0;
+    var flightTick = 0;
+    var sortiePhase = 0;
+    var currentTilt = 0;
+    var lastFrameTime = null;
+    var bannerTimer = null;
+
+    function getArenaW() {
+      return arena.clientWidth || 340;
+    }
+
+    function removeNode(el) {
+      if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    }
+
+    var cloudConfigs = [
+      { x: 24, y: 70, w: 84, h: 24, speed: 0.7 },
+      { x: 185, y: 155, w: 94, h: 24, speed: 0.55 },
+      { x: 60, y: 270, w: 82, h: 24, speed: 0.65 },
+      { x: 215, y: 365, w: 74, h: 22, speed: 0.75 }
+    ];
+
+    for (var cIdx = 0; cIdx < cloudConfigs.length; cIdx++) {
+      var cfg = cloudConfigs[cIdx];
+      var cEl = document.createElement("div");
+      cEl.className = "cloud";
+      cEl.style.width = cfg.w + "px";
+      cEl.style.height = cfg.h + "px";
+      cEl.style.left = cfg.x + "px";
+      cEl.style.top = cfg.y + "px";
+      arena.appendChild(cEl);
+      clouds.push({
+        el: cEl,
+        x: cfg.x,
+        y: cfg.y,
+        w: cfg.w,
+        h: cfg.h,
+        speed: cfg.speed
+      });
+    }
+
+    var smokeConfigs = [
+      { x: 30, y: 120, w: 46, h: 16, vx: 0.3, vy: 0.42, phase: 0.0 },
+      { x: 190, y: 210, w: 54, h: 18, vx: -0.28, vy: 0.46, phase: 1.6 },
+      { x: 110, y: 330, w: 42, h: 14, vx: 0.24, vy: 0.38, phase: 3.1 },
+      { x: 240, y: 410, w: 50, h: 16, vx: -0.24, vy: 0.34, phase: 4.7 }
+    ];
+
+    for (var sIdx = 0; sIdx < smokeConfigs.length; sIdx++) {
+      var scfg = smokeConfigs[sIdx];
+      var sEl = document.createElement("div");
+      sEl.className = "smoke-puff";
+      sEl.style.width = scfg.w + "px";
+      sEl.style.height = scfg.h + "px";
+      sEl.style.left = scfg.x + "px";
+      sEl.style.top = scfg.y + "px";
+      arena.appendChild(sEl);
+      smokePuffs.push({
+        el: sEl,
+        x: scfg.x,
+        y: scfg.y,
+        w: scfg.w,
+        h: scfg.h,
+        vx: scfg.vx,
+        vy: scfg.vy,
+        phase: scfg.phase
+      });
+    }
+
+    function spawnParachuteHuman(startY) {
+      if (parachuteHumans.length >= 2) return;
+      var w = getArenaW();
+      var yPos = typeof startY === "number" ? startY : -40;
+      var xPos = 14 + Math.random() * Math.max(20, w - 60);
+      var el = document.createElement("div");
+      el.className = "chute-human";
+      el.innerHTML =
+        '<div class="para-dome"></div>' +
+        '<div class="para-line-l"></div>' +
+        '<div class="para-line-r"></div>' +
+        '<div class="para-head"></div>' +
+        '<div class="para-torso"></div>' +
+        '<div class="para-leg-l"></div>' +
+        '<div class="para-leg-r"></div>';
+      el.style.left = xPos + "px";
+      el.style.top = yPos + "px";
+      arena.appendChild(el);
+
+      parachuteHumans.push({
+        el: el,
+        baseX: xPos,
+        x: xPos,
+        y: yPos,
+        w: 32,
+        h: 40,
+        speed: 1.05,
+        swingPhase: Math.random() * 6.28
+      });
+    }
+
+    function ensureAudio() {
+      if (muted || paused) return null;
+      try {
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function beep(freq, duration, type) {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      try {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.032;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (duration || 0.07));
+      } catch (e) {}
+    }
+
+    // Heavy "doom-dum" cannon/fire thump (low-device friendly)
+    function playFireSound() {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      try {
+        var now = ctx.currentTime;
+
+        // First "doom" punch
+        var osc1 = ctx.createOscillator();
+        var g1 = ctx.createGain();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(145, now);
+        osc1.frequency.exponentialRampToValueAtTime(46, now + 0.065);
+        g1.gain.setValueAtTime(0.065, now);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc1.connect(g1);
+        g1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.07);
+
+        // Second quick "dum" punch
+        var osc2 = ctx.createOscillator();
+        var g2 = ctx.createGain();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(115, now + 0.035);
+        osc2.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+        g2.gain.setValueAtTime(0.055, now + 0.035);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc2.connect(g2);
+        g2.connect(ctx.destination);
+        osc2.start(now + 0.035);
+        osc2.stop(now + 0.115);
+      } catch (e) {}
+    }
+
+    // Deep low-end blast boom for impacts & explosions
+    function playBlastSound(bigBlast) {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      try {
+        var now = ctx.currentTime;
+        var dur = bigBlast ? 0.25 : 0.14;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(bigBlast ? 110 : 135, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + dur);
+        gain.gain.setValueAtTime(bigBlast ? 0.085 : 0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      } catch (e) {}
+    }
+
+    function syncPlayerClasses() {
+      var cls = "";
+      if (hasShield) cls += "shielded ";
+      if (boostTicks > 0) cls += "boosted";
+      playerEl.className = cls.trim();
+      if (boostTicks > 0) {
+        boostTag.className = "active";
+      } else {
+        boostTag.className = "";
+      }
+    }
+
+    function toggleAutoFire() {
+      autoFire = !autoFire;
+      fireBtn.textContent = autoFire ? "Auto Fire: ON" : "Auto Fire: OFF";
+    }
+
+    function fireBullet() {
+      if (!started || paused || gameOver || fireCooldown > 0) return;
+      fireCooldown = boostTicks > 0 ? 15 : 20;
+      var bw = 5;
+      var bh = 14;
+      var bx = playerX + playerW / 2 - bw / 2;
+      var by = playerY - bh;
+      var el = document.createElement("div");
+      el.className = "bullet";
+      el.style.left = bx + "px";
+      el.style.top = by + "px";
+      arena.appendChild(el);
+
+      bullets.push({
+        el: el,
+        x: bx,
+        y: by,
+        w: bw,
+        h: bh,
+        speed: 7.5
+      });
+      playFireSound();
+    }
+
+    function spawnBlast(cx, cy) {
+      if (blasts.length >= 8) return;
+      var size = 24;
+      var el = document.createElement("div");
+      el.className = "blast-ring";
+      el.style.left = (cx - size / 2) + "px";
+      el.style.top = (cy - size / 2) + "px";
+      el.style.transform = "scale(0.4)";
+      arena.appendChild(el);
+
+      blasts.push({
+        el: el,
+        cx: cx,
+        cy: cy,
+        life: 16,
+        maxLife: 16,
+        scale: 0.4
+      });
+    }
+
+    function launchMissileSalvo() {
+      if (!started || paused || gameOver) return;
+      var count = 3 + (Math.random() < 0.5 ? 1 : 0);
+      var offsets = count === 3 ? [-12, 0, 12] : [-15, -5, 5, 15];
+      var vxList = count === 3 ? [-0.65, 0, 0.65] : [-0.85, -0.28, 0.28, 0.85];
+      var mw = 12;
+      var mh = 22;
+      var baseMx = playerX + playerW / 2 - mw / 2;
+      var baseMy = playerY - mh;
+
+      for (var i = 0; i < count; i++) {
+        var mx = baseMx + offsets[i];
+        var el = document.createElement("div");
+        el.className = "missile";
+        el.innerHTML =
+          '<div class="missile-tip"></div>' +
+          '<div class="missile-hull"></div>' +
+          '<div class="missile-fins"></div>';
+        el.style.left = mx + "px";
+        el.style.top = baseMy + "px";
+        arena.appendChild(el);
+
+        missiles.push({
+          el: el,
+          x: mx,
+          y: baseMy,
+          vx: vxList[i],
+          w: mw,
+          h: mh,
+          speed: 7.2
+        });
+      }
+      playFireSound();
+    }
+
+    function togglePause() {
+      if (!started || gameOver) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      if (paused) {
+        moveDir = 0;
+        pointerDown = false;
+        banner.textContent = "PAUSED";
+        banner.style.display = "block";
+      } else {
+        lastFrameTime = null;
+        banner.style.display = "none";
+      }
+    }
+
+    function toggleSound() {
+      muted = !muted;
+      soundToggle.textContent = muted ? "Sound: OFF" : "Sound: ON";
+    }
+
+    function showBanner(msg) {
+      if (paused) return;
+      banner.textContent = msg;
+      banner.style.display = "block";
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(function () {
+        if (!paused) banner.style.display = "none";
+      }, 1200);
+    }
+
+    function updateStage() {
+      var idx = Math.floor(score / 10) % stages.length;
+      arena.className = idx === 0 ? "" : "stage-" + idx;
+      worldLabel.textContent = stages[idx];
+      if (idx !== lastStageIndex && score > 0) {
+        lastStageIndex = idx;
+        showBanner("WAR ZONE SHIFT: " + stages[idx]);
+        beep(520, 0.14, "sine");
+      }
+    }
+
+    function syncBest() {
+      if (score > best) {
+        best = score;
+        bestVal.textContent = best;
+      }
+    }
+
+    function getFallSpeed() {
+      return 2.05;
+    }
+
+    function getSpawnInterval() {
+      return 62;
+    }
+
+    function getFleeSpawnInterval() {
+      return 175;
+    }
+
+    function spawnBlock(startY) {
+      var w = getArenaW();
+      var yPos = typeof startY === "number" ? startY : -enemyH;
+      var el = document.createElement("div");
+      el.className = "block";
+      el.innerHTML =
+        '<div class="enemy-tail"></div>' +
+        '<div class="enemy-wing"></div>' +
+        '<div class="enemy-body"></div>' +
+        '<div class="enemy-canopy"></div>' +
+        '<div class="enemy-nose"></div>';
+
+      var minX = 6;
+      var maxX = Math.max(minX + 10, w - enemyW - 6);
+      var x = minX + Math.random() * (maxX - minX);
+      el.style.left = x + "px";
+      el.style.top = yPos + "px";
+      arena.appendChild(el);
+
+      blocks.push({
+        el: el,
+        x: x,
+        y: yPos,
+        w: enemyW,
+        h: enemyH,
+        speed: getFallSpeed()
+      });
+    }
+
+    function spawnFleeEnemy(startY) {
+      if (fleeEnemies.length >= 1) return;
+
+      var w = getArenaW();
+      var yPos = typeof startY === "number" ? startY : 170;
+      var el = document.createElement("div");
+      el.className = "flee-enemy";
+      el.innerHTML =
+        '<div class="flee-nose"></div>' +
+        '<div class="flee-wing"></div>' +
+        '<div class="flee-body"></div>' +
+        '<div class="flee-canopy"></div>' +
+        '<div class="flee-tail"></div>';
+
+      var minX = 16;
+      var maxX = Math.max(minX + 10, w - enemyW - 16);
+      var x = minX + Math.random() * (maxX - minX);
+      el.style.left = x + "px";
+      el.style.top = yPos + "px";
+      arena.appendChild(el);
+
+      fleeEnemies.push({
+        el: el,
+        x: x,
+        y: yPos,
+        w: enemyW,
+        h: enemyH,
+        speed: 1.1,
+        climbingUp: false
+      });
+    }
+
+    function spawnPowerup(startY) {
+      var w = getArenaW();
+      var yPos = typeof startY === "number" ? startY : -38;
+      var types = [
+        { kind: "coin", label: "+5", bg: "#a68941" },
+        { kind: "shield", label: "S", bg: "#558c99" },
+        { kind: "slow", label: "T", bg: "#7d6d99" }
+      ];
+      var pick = types[Math.floor(Math.random() * types.length)];
+      var el = document.createElement("div");
+      el.className = "powerup";
+      el.innerHTML =
+        '<div class="chute-canopy"></div>' +
+        '<div class="chute-cord-l"></div>' +
+        '<div class="chute-cord-r"></div>' +
+        '<div class="drop-crate" style="background-color:' + pick.bg + ';">' + pick.label + '</div>';
+
+      var minX = 8;
+      var maxX = Math.max(minX + 10, w - 34 - 8);
+      var x = minX + Math.random() * (maxX - minX);
+      el.style.left = x + "px";
+      el.style.top = yPos + "px";
+      arena.appendChild(el);
+
+      powerups.push({
+        el: el,
+        x: x,
+        y: yPos,
+        w: 34,
+        h: 38,
+        speed: 2.1,
+        kind: pick.kind
+      });
+    }
+
+    // Clean visual rank emblem without cluttered text feedback
+    function renderCleanRankVisual() {
+      if (score >= 500) {
+        rankLabel.textContent = "GRAND MASTER";
+        rankLabel.style.color = "#f6d379";
+        rankGraphic.innerHTML =
+          '<svg width="64" height="64" viewBox="0 0 64 64">' +
+          '<circle cx="32" cy="32" r="28" fill="#2b2210" stroke="#f0c456" stroke-width="2.5"/>' +
+          '<polygon points="16,42 20,22 32,32 44,22 48,42" fill="#f0c456"/>' +
+          '<rect x="16" y="42" width="32" height="5" rx="2" fill="#d99b26"/>' +
+          '</svg>';
+      } else if (score >= 10) {
+        rankLabel.textContent = "ACE FLYER";
+        rankLabel.style.color = "#7dd3fc";
+        rankGraphic.innerHTML =
+          '<svg width="64" height="64" viewBox="0 0 64 64">' +
+          '<circle cx="32" cy="32" r="28" fill="#132636" stroke="#5cc2eb" stroke-width="2.5"/>' +
+          '<polygon points="32,14 37,26 50,27 40,35 43,48 32,41 21,48 24,35 14,27 27,26" fill="#5cc2eb"/>' +
+          '</svg>';
+      } else {
+        // Crying / low-score visual badge
+        rankLabel.textContent = "ROOKIE";
+        rankLabel.style.color = "#fca5a5";
+        rankGraphic.innerHTML =
+          '<svg width="64" height="64" viewBox="0 0 64 64">' +
+          '<circle cx="32" cy="32" r="28" fill="#2b171b" stroke="#e07a7a" stroke-width="2.5"/>' +
+          '<circle cx="23" cy="27" r="3" fill="#e2e8f0"/>' +
+          '<circle cx="41" cy="27" r="3" fill="#e2e8f0"/>' +
+          '<path d="M23 31 L22 41" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>' +
+          '<path d="M41 31 L42 41" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>' +
+          '<path d="M23 44 Q32 37 41 44" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>' +
+          '</svg>';
+      }
+      finalScoreText.textContent = String(score);
+      bestSummaryText.textContent = "BEST: " + best;
+    }
+
+    function beginFlight() {
+      for (var i = 0; i < blocks.length; i++) removeNode(blocks[i].el);
+      for (var f = 0; f < fleeEnemies.length; f++) removeNode(fleeEnemies[f].el);
+      for (var j = 0; j < powerups.length; j++) removeNode(powerups[j].el);
+      for (var k = 0; k < bullets.length; k++) removeNode(bullets[k].el);
+      for (var m = 0; m < missiles.length; m++) removeNode(missiles[m].el);
+      for (var bl = 0; bl < blasts.length; bl++) removeNode(blasts[bl].el);
+      for (var ph = 0; ph < parachuteHumans.length; ph++) removeNode(parachuteHumans[ph].el);
+      blocks = [];
+      fleeEnemies = [];
+      powerups = [];
+      bullets = [];
+      missiles = [];
+      blasts = [];
+      parachuteHumans = [];
+      score = 0;
+      playerX = Math.max(6, (getArenaW() - playerW) / 2);
+      playerY = basePlayerY;
+      currentTilt = 0;
+      flightTick = 0;
+      sortiePhase = 0;
+      lastFrameTime = null;
+      hasShield = false;
+      boostTicks = 0;
+      missileCooldown = 0;
+      slowMoTicks = 0;
+      fireCooldown = 0;
+      lastStageIndex = 0;
+      spawnTicks = 0;
+      fleeSpawnTicks = 0;
+      powerupTicks = 0;
+      paraSpawnTicks = 0;
+      moveDir = 0;
+      pointerDown = false;
+      paused = false;
+      started = true;
+      gameOver = false;
+      pauseBtn.textContent = "Pause";
+      banner.style.display = "none";
+      startBox.style.display = "none";
+      gameOverBox.style.display = "none";
+      syncPlayerClasses();
+      playerEl.style.left = playerX + "px";
+      playerEl.style.top = playerY + "px";
+      playerEl.style.transform = "rotate(0deg)";
+      scoreVal.textContent = "0";
+      updateStage();
+      spawnBlock(-20);
+      spawnFleeEnemy(185);
+      spawnParachuteHuman(45);
+      beep(440, 0.08, "sine");
+    }
+
+    function endGame() {
+      gameOver = true;
+      paused = false;
+      pauseBtn.textContent = "Pause";
+      moveDir = 0;
+      pointerDown = false;
+      syncBest();
+      renderCleanRankVisual();
+      gameOverBox.style.display = "flex";
+      playBlastSound(true);
+    }
+
+    function setMoveFromClientX(clientX) {
+      var rect = arena.getBoundingClientRect();
+      moveDir = clientX - rect.left < rect.width / 2 ? -1 : 1;
+    }
+
+    window.onkeydown = function (e) {
+      keys[e.key] = true;
+      if (e.key === "ArrowLeft") moveDir = -1;
+      if (e.key === "ArrowRight") moveDir = 1;
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        if (started && !paused && !gameOver) e.preventDefault();
+        fireBullet();
+      }
+      if (e.key === "p" || e.key === "P") togglePause();
+    };
+
+    window.onkeyup = function (e) {
+      keys[e.key] = false;
+      if (!keys["ArrowLeft"] && !keys["ArrowRight"] && !pointerDown) {
+        moveDir = 0;
+      }
+    };
+
+    arena.onpointerdown = function (e) {
+      if (!started || gameOver || paused) return;
+      pointerDown = true;
+      setMoveFromClientX(e.clientX);
+    };
+
+    arena.onpointermove = function (e) {
+      if (!started || gameOver || paused || !pointerDown) return;
+      setMoveFromClientX(e.clientX);
+    };
+
+    arena.onpointerup = function () {
+      pointerDown = false;
+      if (!keys["ArrowLeft"] && !keys["ArrowRight"]) moveDir = 0;
+    };
+
+    arena.onpointercancel = arena.onpointerup;
+
+    arena.ontouchstart = function (e) {
+      if (!started || gameOver || paused || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      pointerDown = true;
+      setMoveFromClientX(e.touches[0].clientX);
+    };
+
+    arena.ontouchmove = function (e) {
+      if (!started || gameOver || paused || !pointerDown || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      setMoveFromClientX(e.touches[0].clientX);
+    };
+
+    arena.ontouchend = function () {
+      pointerDown = false;
+      if (!keys["ArrowLeft"] && !keys["ArrowRight"]) moveDir = 0;
+    };
+
+    arena.ontouchcancel = arena.ontouchend;
+
+    function gameStep(now) {
+      if (!lastFrameTime) lastFrameTime = now || performance.now();
+      var currentTime = now || performance.now();
+      var step = Math.min(2.0, Math.max(0.5, (currentTime - lastFrameTime) / 16.67));
+      lastFrameTime = currentTime;
+
+      if (paused || gameOver) {
+        requestAnimationFrame(gameStep);
+        return;
+      }
+
+      var w = getArenaW();
+      smokeAnimTick += 0.05 * step;
+      flightTick += 0.045 * step;
+
+      var cloudSpeed = 0.85;
+      for (var c = 0; c < clouds.length; c++) {
+        var cl = clouds[c];
+        cl.y += cloudSpeed * cl.speed * step;
+        if (cl.y > arenaH + 20) {
+          cl.y = -30;
+          cl.x = 12 + Math.random() * Math.max(20, w - cl.w - 24);
+          cl.el.style.left = cl.x + "px";
+        }
+        cl.el.style.top = cl.y + "px";
+      }
+
+      for (var s = 0; s < smokePuffs.length; s++) {
+        var sp = smokePuffs[s];
+        var sway = Math.sin(smokeAnimTick + sp.phase) * 0.32;
+        sp.x += (sp.vx + sway) * step;
+        sp.y += sp.vy * step;
+        if (sp.x < 4) {
+          sp.x = 4;
+          sp.vx = Math.abs(sp.vx);
+        }
+        if (sp.x > w - sp.w - 4) {
+          sp.x = w - sp.w - 4;
+          sp.vx = -Math.abs(sp.vx);
+        }
+        if (sp.y > arenaH + 15) {
+          sp.y = -20;
+          sp.x = 10 + Math.random() * Math.max(20, w - sp.w - 20);
+        }
+        sp.el.style.left = sp.x + "px";
+        sp.el.style.top = sp.y + "px";
+      }
+
+      for (var phIdx = parachuteHumans.length - 1; phIdx >= 0; phIdx--) {
+        var ph = parachuteHumans[phIdx];
+        ph.swingPhase += 0.04 * step;
+        ph.y += ph.speed * step;
+        var swingOffset = Math.sin(ph.swingPhase) * 8;
+        ph.x = Math.min(w - 38, Math.max(6, ph.baseX + swingOffset));
+        ph.el.style.left = ph.x + "px";
+        ph.el.style.top = ph.y + "px";
+        ph.el.style.transform = "rotate(" + (Math.cos(ph.swingPhase) * 6).toFixed(1) + "deg)";
+
+        if (ph.y + ph.h >= groundLineY) {
+          removeNode(ph.el);
+          parachuteHumans.splice(phIdx, 1);
+        }
+      }
+
+      for (var blIdx = blasts.length - 1; blIdx >= 0; blIdx--) {
+        var bl = blasts[blIdx];
+        bl.life -= step;
+        var progress = Math.min(1, 1 - bl.life / bl.maxLife);
+        bl.scale = 0.4 + progress * 2.1;
+        bl.el.style.transform = "scale(" + bl.scale.toFixed(2) + ")";
+        bl.el.style.opacity = Math.max(0, (1 - progress) * 0.75).toFixed(2);
+        if (bl.life <= 0) {
+          removeNode(bl.el);
+          blasts.splice(blIdx, 1);
+        }
+      }
+
+      if (!started) {
+        requestAnimationFrame(gameStep);
+        return;
+      }
+
+      if (fireCooldown > 0) fireCooldown = Math.max(0, fireCooldown - step);
+      if (autoFire && fireCooldown <= 0.05) {
+        fireBullet();
+      }
+
+      if (boostTicks > 0) {
+        boostTicks = Math.max(0, boostTicks - step);
+        if (missileCooldown > 0) {
+          missileCooldown = Math.max(0, missileCooldown - step);
+        } else {
+          launchMissileSalvo();
+          missileCooldown = 110;
+        }
+        if (boostTicks <= 0.05) {
+          boostTicks = 0;
+          missileCooldown = 0;
+          syncPlayerClasses();
+        }
+      }
+
+      var moveSpeed = boostTicks > 0 ? 5.2 : 4.2;
+      var manualDir = 0;
+      if (keys["ArrowLeft"] || moveDir === -1) manualDir -= 1;
+      if (keys["ArrowRight"] || moveDir === 1) manualDir += 1;
+
+      var manualAdvance = Boolean(keys["ArrowUp"] || keys["w"] || keys["W"]);
+      sortiePhase += 0.0085 * step;
+      var rawWave = Math.max(0, Math.sin(sortiePhase));
+      var autoMidWave = rawWave * rawWave;
+      var midFactor = manualAdvance ? 1 : Math.max(autoMidWave, boostTicks > 0 ? 0.6 : 0);
+
+      var patrolDrift = manualDir === 0 ? Math.cos(flightTick * 0.45) * 0.55 : 0;
+      var effectiveDir = manualDir !== 0 ? manualDir : (patrolDrift > 0.12 ? 1 : (patrolDrift < -0.12 ? -1 : 0));
+
+      if (manualDir !== 0) {
+        playerX += manualDir * moveSpeed * step;
+      } else {
+        playerX += patrolDrift * step;
+      }
+      if (playerX < 6) playerX = 6;
+      if (playerX > w - playerW - 6) playerX = w - playerW - 6;
+
+      var cruiseBob = Math.sin(flightTick) * 1.8;
+      var targetY = basePlayerY - midFactor * (basePlayerY - midStrikeY) + cruiseBob;
+      playerY += (targetY - playerY) * Math.min(1, 0.08 * step);
+
+      var targetTilt = effectiveDir * (manualDir !== 0 ? 7 : 2.5);
+      currentTilt += (targetTilt - currentTilt) * Math.min(1, 0.15 * step);
+
+      playerEl.style.left = playerX + "px";
+      playerEl.style.top = playerY + "px";
+      playerEl.style.transform = "rotate(" + currentTilt.toFixed(1) + "deg)";
+
+      if (slowMoTicks > 0) slowMoTicks = Math.max(0, slowMoTicks - step);
+      var mult = slowMoTicks > 0 ? 0.5 : 1;
+
+      spawnTicks += mult * step;
+      if (fleeEnemies.length === 0) {
+        fleeSpawnTicks += mult * step;
+      } else {
+        fleeSpawnTicks = 0;
+      }
+      powerupTicks += step;
+      paraSpawnTicks += step;
+
+      if (spawnTicks >= getSpawnInterval()) {
+        spawnTicks = 0;
+        spawnBlock(-enemyH);
+      }
+      if (fleeEnemies.length === 0 && fleeSpawnTicks >= getFleeSpawnInterval()) {
+        fleeSpawnTicks = 0;
+        spawnFleeEnemy(170);
+      }
+      if (powerupTicks >= 210) {
+        powerupTicks = 0;
+        spawnPowerup(-38);
+      }
+      if (paraSpawnTicks >= 310) {
+        paraSpawnTicks = 0;
+        spawnParachuteHuman(-40);
+      }
+
+      for (var mIdx = missiles.length - 1; mIdx >= 0; mIdx--) {
+        var ms = missiles[mIdx];
+        ms.x += ms.vx * step;
+        ms.y -= ms.speed * step;
+        if (ms.x < 4) ms.x = 4;
+        if (ms.x > w - ms.w - 4) ms.x = w - ms.w - 4;
+        ms.el.style.left = ms.x + "px";
+        ms.el.style.top = ms.y + "px";
+
+        var detonated = false;
+        var mCenterX = ms.x + ms.w / 2;
+        var mCenterY = ms.y + ms.h / 2;
+
+        for (var meIdx = blocks.length - 1; meIdx >= 0; meIdx--) {
+          var men = blocks[meIdx];
+          var mHitX = ms.x < men.x + men.w && ms.x + ms.w > men.x;
+          var mHitY = ms.y < men.y + men.h && ms.y + ms.h > men.y;
+          if (mHitX && mHitY) {
+            removeNode(men.el);
+            blocks.splice(meIdx, 1);
+            detonated = true;
+            score += 2;
+            break;
+          }
+        }
+
+        if (!detonated) {
+          for (var mpIdx = parachuteHumans.length - 1; mpIdx >= 0; mpIdx--) {
+            var mph = parachuteHumans[mpIdx];
+            var mpHitX = ms.x < mph.x + mph.w && ms.x + ms.w > mph.x;
+            var mpHitY = ms.y < mph.y + mph.h && ms.y + ms.h > mph.y;
+            if (mpHitX && mpHitY) {
+              removeNode(mph.el);
+              parachuteHumans.splice(mpIdx, 1);
+              detonated = true;
+              score += 1;
+              break;
+            }
+          }
+        }
+
+        if (!detonated && ms.y <= 36) {
+          detonated = true;
+        }
+
+        if (detonated) {
+          spawnBlast(mCenterX, mCenterY);
+          for (var nbIdx = blocks.length - 1; nbIdx >= 0; nbIdx--) {
+            var nBlock = blocks[nbIdx];
+            var nbCx = nBlock.x + nBlock.w / 2;
+            var nbCy = nBlock.y + nBlock.h / 2;
+            var dx = nbCx - mCenterX;
+            var dy = nbCy - mCenterY;
+            if (dx * dx + dy * dy <= 44 * 44) {
+              removeNode(nBlock.el);
+              blocks.splice(nbIdx, 1);
+              score += 1;
+            }
+          }
+          scoreVal.textContent = score;
+          syncBest();
+          updateStage();
+          playBlastSound(true);
+          removeNode(ms.el);
+          missiles.splice(mIdx, 1);
+        }
+      }
+
+      for (var bIdx = bullets.length - 1; bIdx >= 0; bIdx--) {
+        var bu = bullets[bIdx];
+        bu.y -= bu.speed * step;
+        bu.el.style.top = bu.y + "px";
+
+        if (bu.y + bu.h < 0) {
+          removeNode(bu.el);
+          bullets.splice(bIdx, 1);
+          continue;
+        }
+
+        var hitAny = false;
+        for (var eIdx = blocks.length - 1; eIdx >= 0; eIdx--) {
+          var en = blocks[eIdx];
+          var hitX = bu.x < en.x + en.w && bu.x + bu.w > en.x;
+          var hitY = bu.y < en.y + en.h && bu.y + bu.h > en.y;
+          if (hitX && hitY) {
+            spawnBlast(en.x + en.w / 2, en.y + en.h / 2);
+            removeNode(en.el);
+            blocks.splice(eIdx, 1);
+            removeNode(bu.el);
+            bullets.splice(bIdx, 1);
+            hitAny = true;
+            score++;
+            scoreVal.textContent = score;
+            syncBest();
+            updateStage();
+            playBlastSound(false);
+            break;
+          }
+        }
+        if (hitAny) continue;
+
+        for (var pHumanIdx = parachuteHumans.length - 1; pHumanIdx >= 0; pHumanIdx--) {
+          var pHuman = parachuteHumans[pHumanIdx];
+          var phHitX = bu.x < pHuman.x + pHuman.w && bu.x + bu.w > pHuman.x;
+          var phHitY = bu.y < pHuman.y + pHuman.h && bu.y + bu.h > pHuman.y;
+          if (phHitX && phHitY) {
+            spawnBlast(pHuman.x + pHuman.w / 2, pHuman.y + pHuman.h / 2);
+            removeNode(pHuman.el);
+            parachuteHumans.splice(pHumanIdx, 1);
+            removeNode(bu.el);
+            bullets.splice(bIdx, 1);
+            hitAny = true;
+            score++;
+            scoreVal.textContent = score;
+            syncBest();
+            updateStage();
+            playBlastSound(false);
+            break;
+          }
+        }
+        if (hitAny) continue;
+
+        for (var feIdx = fleeEnemies.length - 1; feIdx >= 0; feIdx--) {
+          var fe = fleeEnemies[feIdx];
+          var fHitX = bu.x < fe.x + fe.w && bu.x + bu.w > fe.x;
+          var fHitY = bu.y < fe.y + fe.h && bu.y + bu.h > fe.y;
+          if (fHitX && fHitY) {
+            spawnBlast(fe.x + fe.w / 2, fe.y + fe.h / 2);
+            removeNode(fe.el);
+            fleeEnemies.splice(feIdx, 1);
+            removeNode(bu.el);
+            bullets.splice(bIdx, 1);
+            hitAny = true;
+            score += 2;
+            boostTicks = 300;
+            missileCooldown = 0;
+            syncPlayerClasses();
+            launchMissileSalvo();
+            scoreVal.textContent = score;
+            syncBest();
+            updateStage();
+            showBanner("MISSILE SALVO!");
+            playBlastSound(true);
+            break;
+          }
+        }
+      }
+
+      var playerTop = playerY;
+      var playerBottom = playerY + playerH;
+      var playerCenter = playerX + playerW / 2;
+
+      for (var i = blocks.length - 1; i >= 0; i--) {
+        var b = blocks[i];
+        b.y += b.speed * mult * step;
+        b.el.style.top = b.y + "px";
+
+        var hitBlockX = playerX < b.x + b.w && playerX + playerW > b.x;
+        var hitBlockY = playerTop < b.y + b.h && playerBottom > b.y;
+
+        if (hitBlockX && hitBlockY) {
+          if (hasShield) {
+            hasShield = false;
+            syncPlayerClasses();
+            spawnBlast(b.x + b.w / 2, b.y + b.h / 2);
+            removeNode(b.el);
+            blocks.splice(i, 1);
+            playBlastSound(false);
+            continue;
+          } else {
+            endGame();
+            requestAnimationFrame(gameStep);
+            return;
+          }
+        }
+
+        if (b.y > arenaH) {
+          removeNode(b.el);
+          blocks.splice(i, 1);
+          score++;
+          scoreVal.textContent = score;
+          syncBest();
+          updateStage();
+          beep(520, 0.05, "sine");
+        }
+      }
+
+      for (var fIdx = fleeEnemies.length - 1; fIdx >= 0; fIdx--) {
+        var fePlane = fleeEnemies[fIdx];
+        var feCenter = fePlane.x + fePlane.w / 2;
+        var distX = Math.abs(playerCenter - feCenter);
+        var distY = Math.abs(playerTop - (fePlane.y + fePlane.h));
+
+        if (distX < 140 && distY < 340) {
+          fePlane.climbingUp = true;
+        }
+
+        if (fePlane.climbingUp) {
+          fePlane.y -= 0.72 * mult * step;
+          var awayDir = feCenter < playerCenter ? -1 : 1;
+          fePlane.x += awayDir * 1.15 * mult * step;
+          if (fePlane.x < 6) fePlane.x = 6;
+          if (fePlane.x > w - fePlane.w - 6) fePlane.x = w - fePlane.w - 6;
+        } else {
+          fePlane.y += fePlane.speed * 0.55 * mult * step;
+        }
+
+        fePlane.el.style.left = fePlane.x + "px";
+        fePlane.el.style.top = fePlane.y + "px";
+
+        var hitFleeX = playerX < fePlane.x + fePlane.w && playerX + playerW > fePlane.x;
+        var hitFleeY = playerTop < fePlane.y + fePlane.h && playerBottom > fePlane.y;
+
+        if (hitFleeX && hitFleeY) {
+          if (hasShield) {
+            hasShield = false;
+            syncPlayerClasses();
+            spawnBlast(fePlane.x + fePlane.w / 2, fePlane.y + fePlane.h / 2);
+            removeNode(fePlane.el);
+            fleeEnemies.splice(fIdx, 1);
+            playBlastSound(false);
+            continue;
+          } else {
+            endGame();
+            requestAnimationFrame(gameStep);
+            return;
+          }
+        }
+
+        if (fePlane.y < -fePlane.h || fePlane.y > arenaH) {
+          removeNode(fePlane.el);
+          fleeEnemies.splice(fIdx, 1);
+        }
+      }
+
+      for (var pIdx = powerups.length - 1; pIdx >= 0; pIdx--) {
+        var p = powerups[pIdx];
+        p.y += p.speed * step;
+        p.el.style.top = p.y + "px";
+
+        var hitPowX = playerX < p.x + p.w && playerX + playerW > p.x;
+        var hitPowY = playerTop < p.y + p.h && playerBottom > p.y;
+
+        if (hitPowX && hitPowY) {
+          if (p.kind === "coin") {
+            score += 5;
+            scoreVal.textContent = score;
+            syncBest();
+            updateStage();
+            beep(760, 0.11, "sine");
+          } else if (p.kind === "shield") {
+            hasShield = true;
+            syncPlayerClasses();
+            beep(460, 0.12, "sine");
+          } else if (p.kind === "slow") {
+            slowMoTicks = 240;
+            beep(260, 0.16, "sine");
+          }
+          removeNode(p.el);
+          powerups.splice(pIdx, 1);
+          continue;
+        }
+
+        if (p.y > arenaH) {
+          removeNode(p.el);
+          powerups.splice(pIdx, 1);
+        }
+      }
+
+      requestAnimationFrame(gameStep);
+    }
+
+    playerX = Math.max(6, (getArenaW() - playerW) / 2);
+    playerEl.style.left = playerX + "px";
+    updateStage();
+    requestAnimationFrame(gameStep);
+  </script>
+</body>
+</html>
